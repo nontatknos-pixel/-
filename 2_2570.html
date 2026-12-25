@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แผนภูมิแท่งแผนการทำงาน งานชั้น 2 (ม.ค. – เม.ย. 2570)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --font-sans: "Noto Sans Thai", "Sarabun", "IBM Plex Sans Thai", "Thonburi", "Leelawadee UI", "Segoe UI", Tahoma, sans-serif;
+    }
+    html, body {
+      font-family: var(--font-sans);
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .gantt-scroll {
+      overflow-x: auto;
+      overflow-y: visible;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 #f1f5f9;
+    }
+    .gantt-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .gantt-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .gantt-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .gantt-table {
+      min-width: 1180px;
+      width: 100%;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+    }
+    .sticky-col-header {
+      position: sticky;
+      left: 0;
+      z-index: 30;
+    }
+    .slot-grid {
+      background-image:
+        linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+        linear-gradient(to right, #94a3b8 1px, transparent 1px);
+      background-size: 6.25% 100%, 25% 100%;
+    }
+    .day-ticks {
+      background-image: linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 0.892857% 100%; /* 1/112 */
+    }
+    .month-divider {
+      border-right: 2px solid #94a3b8;
+    }
+    .week-divider {
+      border-right: 1px solid #e2e8f0;
+    }
+    .gantt-bar {
+      transition: transform 0.12s ease, filter 0.12s ease, opacity 0.15s ease;
+    }
+    .gantt-bar:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      z-index: 12;
+    }
+    .bar-done {
+      opacity: 0.45;
+      background-image: repeating-linear-gradient(
+        45deg,
+        transparent,
+        transparent 5px,
+        rgba(255, 255, 255, 0.28) 5px,
+        rgba(255, 255, 255, 0.28) 10px
+      );
+    }
+    @media print {
+      @page {
+        size: landscape;
+        margin: 10mm;
+      }
+      body {
+        background: #fff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .gantt-scroll {
+        overflow: visible !important;
+      }
+      .gantt-table {
+        min-width: 100% !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-900">
+  <div class="max-w-[1440px] mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-shadow-none">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-medium mb-2">
+            <span>🏗️ งานก่อสร้างบ้าน 1 หลัง</span>
+            <span class="text-slate-300">•</span>
+            <span>งานชั้น 2 (11 ห้อง)</span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            แผนการทำงานแบบแผนภูมิแท่ง (Gantt Chart)
+          </h1>
+          <p class="text-sm text-slate-600 mt-1">
+            ระยะเวลา 4 เดือน: มกราคม – เมษายน 2570 • แบ่งเดือนละ 4 ช่อง (ช่องละ 7 วัน) รวม 16 ช่อง (112 วัน)
+          </p>
+        </div>
+
+        <!-- Summary KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 lg:w-auto">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] font-medium text-slate-500">จำนวนห้อง</div>
+            <div id="kpi-rooms" class="text-lg font-bold text-slate-900 leading-tight mt-0.5">11 ห้อง</div>
+          </div>
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] font-medium text-blue-700">1.1 งานฝ้า</div>
+            <div class="text-lg font-bold text-blue-900 leading-tight mt-0.5">5 วัน/ห้อง</div>
+          </div>
+          <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] font-medium text-amber-700">1.2 กระเบื้องพื้น</div>
+            <div class="text-lg font-bold text-amber-900 leading-tight mt-0.5">5 วัน/ห้อง</div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl px-3.5 py-2.5">
+            <div class="text-[11px] font-medium text-emerald-700">ใช้เวลารวม / คงเหลือ</div>
+            <div id="kpi-duration" class="text-lg font-bold text-emerald-900 leading-tight mt-0.5">110 / 112 วัน</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+        <div class="flex items-center justify-between sm:justify-start gap-2 text-xs font-medium text-slate-600 shrink-0">
+          <span>ความคืบหน้า (คลิกช่องงานเพื่อติ๊กเสร็จ)</span>
+          <span id="progress-label" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold">0% (0/66 งานย่อย)</span>
+        </div>
+        <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="progress-fill" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <button id="btn-reset-progress" type="button" class="no-print text-xs text-slate-500 hover:text-rose-600 transition-colors self-end sm:self-auto">
+          ล้างสถานะทั้งหมด
+        </button>
+      </div>
+    </header>
+
+    <!-- Controls Toolbar -->
+    <section class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- Schedule Mode -->
+        <div class="inline-flex items-center bg-slate-100 rounded-xl p-1 gap-1" role="group" aria-label="รูปแบบการจัดแผน">
+          <button type="button" data-mode="sequential" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm">
+            เรียงทีละห้อง (110 วัน)
+          </button>
+          <button type="button" data-mode="parallel" class="mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+            ทำคู่ขนาน 2 ทีม (60 วัน)
+          </button>
+        </div>
+
+        <!-- Category Filter -->
+        <select id="category-filter" aria-label="กรองหมวดงาน" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">ทุกหมวดงาน (1.1 + 1.2)</option>
+          <option value="ceiling">เฉพาะ 1.1 งานฝ้า (5 วัน)</option>
+          <option value="tile">เฉพาะ 1.2 งานปูกระเบื้องพื้น (5 วัน)</option>
+        </select>
+
+        <!-- Room Filter -->
+        <select id="room-filter" aria-label="กรองห้อง" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">ทุกห้อง (11 ห้อง)</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-expand-all" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition-colors">
+          ขยายทั้งหมด
+        </button>
+        <button id="btn-collapse-all" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition-colors">
+          ย่อเหลือเฉพาะห้อง
+        </button>
+        <button id="btn-print" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-1.5">
+          <span>พิมพ์แผนงาน</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Legend -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm px-4 py-3 print-shadow-none">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-700">
+        <span class="font-semibold text-slate-900">สัญลักษณ์สี:</span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3.5 h-3 rounded-sm bg-blue-600 inline-block"></span>
+          <span>1.1 งานฝ้า (รวม 5 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-blue-400 inline-block"></span>
+          <span>1.1.2 โครงฝ้า (2 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-sky-500 inline-block"></span>
+          <span>1.1.3 แผ่นยิปซ่ำบอร์ด (1 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-indigo-500 inline-block"></span>
+          <span>1.1.4 ฉาบเรียบทาสี (2 วัน)</span>
+        </span>
+        <span class="text-slate-300 hidden sm:inline">|</span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3.5 h-3 rounded-sm bg-amber-600 inline-block"></span>
+          <span>1.2 ปูกระเบื้องพื้น (รวม 5 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-amber-400 inline-block"></span>
+          <span>1.2.1 หาไลน์กระเบื้อง (1 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-orange-500 inline-block"></span>
+          <span>1.2.2 ปูนทรายปรับระดับ (2 วัน)</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-3 h-2.5 rounded-sm bg-amber-700 inline-block"></span>
+          <span>1.2.3 ปูกระเบื้อง (2 วัน)</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- Main Gantt Chart -->
+    <main class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+      <div class="gantt-scroll">
+        <div class="gantt-table">
+          <!-- Header Row 1: Months -->
+          <div class="flex border-b border-slate-300 bg-slate-100/90">
+            <div class="sticky-col-header bg-slate-100 w-[300px] sm:w-[320px] shrink-0 px-3.5 py-2.5 border-r-2 border-slate-300 flex items-end justify-between">
+              <span class="text-xs sm:text-sm font-bold text-slate-800">รายการงาน (ชั้น 2)</span>
+              <span class="text-[11px] font-medium text-slate-500">ระยะเวลา</span>
+            </div>
+            <div id="header-months" class="flex-1 grid grid-cols-4">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Header Row 2: 4 Slots per Month (16 Slots total, 7 days each) -->
+          <div class="flex border-b-2 border-slate-300 bg-slate-50">
+            <div class="sticky-col-header bg-slate-50 w-[300px] sm:w-[320px] shrink-0 px-3.5 py-1.5 border-r-2 border-slate-300 flex items-center justify-between text-[11px] text-slate-500">
+              <span>1 เดือน = 4 ช่อง (ช่องละ 7 วัน)</span>
+              <span>รวม 112 วัน</span>
+            </div>
+            <div id="header-weeks" class="flex-1 grid grid-cols-16" style="grid-template-columns: repeat(16, minmax(0, 1fr));">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Gantt Rows -->
+          <div id="gantt-body" class="divide-y divide-slate-200">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer note -->
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+        <div id="schedule-summary-note">
+          โหมดเรียงทีละห้อง: 11 ห้อง × 10 วัน = 110 วัน (เหลือเวลาสำรองเก็บงาน 2 วันในเดือนเมษายน 2570)
+        </div>
+        <div class="text-slate-500">
+          * หมายเหตุ: 4 ช่อง × 7 วัน = 28 วัน/เดือน ตามรูปแบบแผนที่กำหนด (รวม 112 วัน)
+        </div>
+      </div>
+    </main>
+
+    <!-- Summary Table by Room -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold text-slate-900">สรุปช่วงเวลาการทำงานรายห้อง (ชั้น 2)</h2>
+        <span class="text-xs text-slate-500">อัปเดตอัตโนมัติตามโหมดที่เลือก</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs sm:text-sm">
+          <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <tr>
+              <th class="px-4 py-2.5 font-semibold w-12">#</th>
+              <th class="px-4 py-2.5 font-semibold">ชื่อห้อง</th>
+              <th class="px-4 py-2.5 font-semibold text-blue-700">1.1 งานฝ้า (5 วัน)</th>
+              <th class="px-4 py-2.5 font-semibold text-amber-700">1.2 งานปูกระเบื้องพื้น (5 วัน)</th>
+              <th class="px-4 py-2.5 font-semibold">ช่วงช่อง (เดือน/สัปดาห์)</th>
+              <th class="px-4 py-2.5 font-semibold text-right">ความคืบหน้า</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body" class="divide-y divide-slate-100">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Interactive Tooltip -->
+  <div id="tooltip" class="fixed z-50 pointer-events-none hidden bg-slate-900 text-white rounded-xl shadow-xl px-3.5 py-2.5 text-xs max-w-xs border border-slate-700">
+    <div id="tooltip-title" class="font-bold text-white text-[13px] leading-snug"></div>
+    <div id="tooltip-room" class="text-slate-300 mt-0.5"></div>
+    <div class="mt-2 pt-2 border-t border-slate-700/80 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+      <span class="text-slate-400">ระยะเวลา:</span>
+      <span id="tooltip-duration" class="font-semibold text-right"></span>
+      <span class="text-slate-400">ลำดับวัน:</span>
+      <span id="tooltip-days" class="font-semibold text-right"></span>
+      <span class="text-slate-400">ตรงกับช่วง:</span>
+      <span id="tooltip-slot" class="font-semibold text-right text-amber-300"></span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TOTAL_DAYS = 112; // 4 months * 4 slots * 7 days
+      const STORAGE_KEY = 'house_f2_gantt_done_v1';
+
+      const MONTHS = [
+        { index: 0, name: 'มกราคม 2570', short: 'ม.ค. 70' },
+        { index: 1, name: 'กุมภาพันธ์ 2570', short: 'ก.พ. 70' },
+        { index: 2, name: 'มีนาคม 2570', short: 'มี.ค. 70' },
+        { index: 3, name: 'เมษายน 2570', short: 'เม.ย. 70' },
+      ];
+
+      const ROOMS = [
+        { id: 1, name: 'ห้องนอน1' },
+        { id: 2, name: 'ห้องแต่งตัว1+ห้องน้ำ1' },
+        { id: 3, name: 'ห้องนอน2' },
+        { id: 4, name: 'ห้องน้ำ2+ห้องแต่งตัว2' },
+        { id: 5, name: 'ห้องนอน4+ห้องน้ำ4' },
+        { id: 6, name: 'ห้องพระ' },
+        { id: 7, name: 'ห้องทำงาน' },
+        { id: 8, name: 'ห้องออกกำลังกาย' },
+        { id: 9, name: 'ห้องนอน5+ห้องน้ำ5+ห้องเก็บของ' },
+        { id: 10, name: 'โถงทางเดิน' },
+        { id: 11, name: 'ระเบียง' },
+      ];
+
+      // Exact task numbering requested by user (1.1.2, 1.1.3, 1.1.4 and 1.2.1, 1.2.2, 1.2.3)
+      const CEILING_SUBTASKS = [
+        { code: '1.1.2', name: 'งานติดตั้งโครงฝ้า', duration: 2, color: 'bg-blue-400', hex: '#60a5fa' },
+        { code: '1.1.3', name: 'งานติดตั้งแผ่นยิปซ่ำบอร์ด', duration: 1, color: 'bg-sky-500', hex: '#0ea5e9' },
+        { code: '1.1.4', name: 'งานฉาบเรียบทาสี', duration: 2, color: 'bg-indigo-500', hex: '#6366f1' },
+      ];
+
+      const TILE_SUBTASKS = [
+        { code: '1.2.1', name: 'งานหาไลน์กระเบื้องพื้น', duration: 1, color: 'bg-amber-400', hex: '#fbbf24' },
+        { code: '1.2.2', name: 'งานปูนทรายปรับระดับ', duration: 2, color: 'bg-orange-500', hex: '#f97316' },
+        { code: '1.2.3', name: 'งานปูกระเบื้อง', duration: 2, color: 'bg-amber-700', hex: '#b45309' },
+      ];
+
+      // State
+      let state = {
+        mode: 'sequential', // 'sequential' | 'parallel'
+        categoryFilter: 'all', // 'all' | 'ceiling' | 'tile'
+        roomFilter: 'all',
+        expandedRooms: new Set([1, 2]), // Expand first 2 rooms by default for clean readability
+        expandedCategories: new Set(['1-ceiling', '1-tile', '2-ceiling', '2-tile']),
+        doneTasks: loadDoneTasks(),
+      };
+
+      function loadDoneTasks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return new Set(JSON.parse(raw));
+        } catch (e) {}
+        return new Set();
+      }
+
+      function saveDoneTasks() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(state.doneTasks)));
+        } catch (e) {}
+      }
+
+      // Compute slot label from 0-indexed day (0..111)
+      function dayToSlotLabel(dayIndex) {
+        const clamped = Math.max(0, Math.min(TOTAL_DAYS - 1, dayIndex));
+        const slotIdx = Math.floor(clamped / 7);
+        const monthIdx = Math.floor(slotIdx / 4);
+        const weekInMonth = (slotIdx % 4) + 1;
+        const dayInMonth = (clamped % 28) + 1;
+        return `${MONTHS[monthIdx].short} ส.${weekInMonth} (วันที่ ${dayInMonth})`;
+      }
+
+      function dayRangeToSlotShort(startDay, duration) {
+        const endDay = startDay + duration - 1;
+        const sSlot = Math.floor(startDay / 7);
+        const eSlot = Math.floor(endDay / 7);
+        const sM = MONTHS[Math.floor(sSlot / 4)].short;
+        const sW = (sSlot % 4) + 1;
+        const eM = MONTHS[Math.floor(eSlot / 4)].short;
+        const eW = (eSlot % 4) + 1;
+        if (sSlot === eSlot) return `${sM} ช่อง ${sW}`;
+        if (sM === eM) return `${sM} ช่อง ${sW}–${eW}`;
+        return `${sM} ช่อง ${sW} – ${eM} ช่อง ${eW}`;
+      }
+
+      // Build full schedule model
+      function buildSchedule() {
+        return ROOMS.map((room, idx) => {
+          // Sequential: Room 1 (0..9), Room 2 (10..19), ..., Room 11 (100..109) -> 110 days
+          // Parallel 2 teams: Ceiling team moves every 5 days, Tiling team follows 5 days behind -> 60 days
+          const ceilingStart = state.mode === 'sequential' ? idx * 10 : idx * 5;
+          const tileStart = ceilingStart + 5;
+
+          let cCursor = ceilingStart;
+          const ceilingItems = CEILING_SUBTASKS.map((sub) => {
+            const item = {
+              id: `r${room.id}-${sub.code}`,
+              roomId: room.id,
+              roomName: room.name,
+              category: 'ceiling',
+              code: sub.code,
+              name: sub.name,
+              startDay: cCursor,
+              duration: sub.duration,
+              color: sub.color,
+            };
+            cCursor += sub.duration;
+            return item;
+          });
+
+          let tCursor = tileStart;
+          const tileItems = TILE_SUBTASKS.map((sub) => {
+            const item = {
+              id: `r${room.id}-${sub.code}`,
+              roomId: room.id,
+              roomName: room.name,
+              category: 'tile',
+              code: sub.code,
+              name: sub.name,
+              startDay: tCursor,
+              duration: sub.duration,
+              color: sub.color,
+            };
+            tCursor += sub.duration;
+            return item;
+          });
+
+          return {
+            room,
+            startDay: ceilingStart,
+            endDay: tileStart + 5,
+            duration: 10,
+            ceiling: {
+              key: `${room.id}-ceiling`,
+              code: '1.1',
+              name: 'งานฝ้า',
+              startDay: ceilingStart,
+              duration: 5,
+              items: ceilingItems,
+            },
+            tile: {
+              key: `${room.id}-tile`,
+              code: '1.2',
+              name: 'งานปูกระเบื้องพื้น',
+              startDay: tileStart,
+              duration: 5,
+              items: tileItems,
+            },
+          };
+        });
+      }
+
+      // Render static headers
+      function renderHeaders() {
+        const monthsEl = document.getElementById('header-months');
+        monthsEl.innerHTML = MONTHS.map((m, i) => `
+          <div class="px-2 py-2 text-center ${i < 3 ? 'month-divider' : ''}">
+            <div class="text-xs sm:text-sm font-bold text-slate-800">${m.name}</div>
+            <div class="text-[10px] text-slate-500">4 ช่อง (28 วัน)</div>
+          </div>
+        `).join('');
+
+        const weeksEl = document.getElementById('header-weeks');
+        let weeksHtml = '';
+        for (let m = 0; m < 4; m++) {
+          for (let w = 0; w < 4; w++) {
+            const isMonthEnd = w === 3 && m < 3;
+            const dStart = w * 7 + 1;
+            const dEnd = (w + 1) * 7;
+            weeksHtml += `
+              <div class="py-1.5 text-center ${isMonthEnd ? 'month-divider' : 'week-divider'}">
+                <div class="text-[11px] font-semibold text-slate-700">ช่อง ${w + 1}</div>
+                <div class="text-[9px] text-slate-400">ว.${dStart}–${dEnd}</div>
+              </div>
+            `;
+          }
+        }
+        weeksEl.innerHTML = weeksHtml;
+      }
+
+      function pctLeft(startDay) {
+        return (startDay / TOTAL_DAYS) * 100;
+      }
+
+      function pctWidth(duration) {
+        return (duration / TOTAL_DAYS) * 100;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildBarHtml({ left, width, colorClass, label, isDone, tooltipData, toggleId, heightClass = 'h-5', textClass = 'text-[10px]' }) {
+        const attrs = `data-title="${escapeHtml(tooltipData.title)}" data-room="${escapeHtml(tooltipData.room)}" data-duration="${tooltipData.duration}" data-start="${tooltipData.startDay}"`;
+        const clickable = toggleId ? `data-toggle-task="${toggleId}" cursor-pointer` : '';
+        return `
+          <div
+            ${attrs}
+            ${toggleId ? `data-toggle-task="${toggleId}"` : ''}
+            class="gantt-bar absolute top-1/2 -translate-y-1/2 ${heightClass} ${colorClass} ${isDone ? 'bar-done' : ''} rounded-md shadow-sm flex items-center justify-center overflow-hidden px-1 select-none ${toggleId ? 'cursor-pointer' : 'cursor-default'}"
+            style="left: ${left}%; width: ${Math.max(width, 0.8)}%;"
+          >
+            ${width >= 3.2 ? `<span class="${textClass} font-semibold text-white truncate drop-shadow-sm">${escapeHtml(label)}</span>` : ''}
+          </div>
+        `;
+      }
+
+      function renderApp() {
+        const schedule = buildSchedule();
+        const bodyEl = document.getElementById('gantt-body');
+        const summaryBodyEl = document.getElementById('summary-table-body');
+
+        // KPIs & mode buttons
+        const totalDuration = state.mode === 'sequential' ? 110 : 60;
+        const remaining = TOTAL_DAYS - totalDuration;
+        document.getElementById('kpi-duration').textContent = `${totalDuration} / ${TOTAL_DAYS} วัน`;
+        document.getElementById('schedule-summary-note').textContent =
+          state.mode === 'sequential'
+            ? `โหมดเรียงทีละห้อง: 11 ห้อง × 10 วัน = 110 วัน (เหลือเวลาสำรองเก็บงาน ${remaining} วันในเดือนเมษายน 2570)`
+            : `โหมดทำคู่ขนาน 2 ทีม: ทีมฝ้านำ 5 วัน/ห้อง ทีมกระเบื้องตามหลังทันที = 60 วัน (เสร็จเร็วขึ้น 50 วัน เหลือ ${remaining} วัน)`;
+
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === state.mode;
+          btn.className = active
+            ? 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white text-slate-900 shadow-sm'
+            : 'mode-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+        });
+
+        // Global progress (across all 66 subtasks)
+        const allSubtasks = schedule.flatMap((s) => [...s.ceiling.items, ...s.tile.items]);
+        const doneCount = allSubtasks.filter((t) => state.doneTasks.has(t.id)).length;
+        const pct = Math.round((doneCount / allSubtasks.length) * 100);
+        document.getElementById('progress-label').textContent = `${pct}% (${doneCount}/${allSubtasks.length} งานย่อย)`;
+        document.getElementById('progress-fill').style.width = `${pct}%`;
+
+        // Filter rooms
+        const filtered = schedule.filter((s) => state.roomFilter === 'all' || String(s.room.id) === state.roomFilter);
+
+        let html = '';
+        filtered.forEach((s) => {
+          const roomExpanded = state.expandedRooms.has(s.room.id);
+          const roomSubtasks = [...s.ceiling.items, ...s.tile.items];
+          const roomDone = roomSubtasks.filter((t) => state.doneTasks.has(t.id)).length;
+          const roomAllDone = roomDone === roomSubtasks.length;
+
+          // Room summary row
+          html += `
+            <div class="flex bg-slate-50/70 hover:bg-slate-100/70 transition-colors">
+              <div class="sticky-col bg-slate-50 w-[300px] sm:w-[320px] shrink-0 px-3 py-2 border-r-2 border-slate-300 flex items-center justify-between gap-2">
+                <button type="button" data-toggle-room="${s.room.id}" class="flex items-center gap-2 text-left min-w-0 flex-1 group">
+                  <span class="w-5 h-5 rounded-md bg-white border border-slate-300 flex items-center justify-center text-[10px] text-slate-600 group-hover:border-slate-500 shrink-0">
+                    ${roomExpanded ? '▾' : '▸'}
+                  </span>
+                  <span class="text-xs sm:text-[13px] font-bold ${roomAllDone ? 'line-through text-slate-400' : 'text-slate-900'} truncate">
+                    ${s.room.id}. ${escapeHtml(s.room.name)}
+                  </span>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">
+                    ${roomDone}/6
+                  </span>
+                  <span class="text-[11px] font-medium text-slate-500 w-9 text-right">10 วัน</span>
+                </div>
+              </div>
+              <div class="flex-1 relative h-10 slot-grid day-ticks">
+                ${(state.categoryFilter === 'all' || state.categoryFilter === 'ceiling') ? buildBarHtml({
+                  left: pctLeft(s.ceiling.startDay),
+                  width: pctWidth(s.ceiling.duration),
+                  colorClass: 'bg-blue-600',
+                  label: '1.1 ฝ้า',
+                  isDone: s.ceiling.items.every((t) => state.doneTasks.has(t.id)),
+                  tooltipData: {
+                    title: '1.1 งานฝ้า (รวม 5 วัน)',
+                    room: `${s.room.id}. ${s.room.name}`,
+                    duration: 5,
+                    startDay: s.ceiling.startDay,
+                  },
+                  heightClass: 'h-6',
+                  textClass: 'text-[10px]',
+                }) : ''}
+                ${(state.categoryFilter === 'all' || state.categoryFilter === 'tile') ? buildBarHtml({
+                  left: pctLeft(s.tile.startDay),
+                  width: pctWidth(s.tile.duration),
+                  colorClass: 'bg-amber-600',
+                  label: '1.2 กระเบื้อง',
+                  isDone: s.tile.items.every((t) => state.doneTasks.has(t.id)),
+                  tooltipData: {
+                    title: '1.2 งานปูกระเบื้องพื้น (รวม 5 วัน)',
+                    room: `${s.room.id}. ${s.room.name}`,
+                    duration: 5,
+                    startDay: s.tile.startDay,
+                  },
+                  heightClass: 'h-6',
+                  textClass: 'text-[10px]',
+                }) : ''}
+              </div>
+            </div>
+          `;
+
+          if (!roomExpanded) return;
+
+          // Categories (1.1 Ceiling & 1.2 Tile)
+          const cats = [];
+          if (state.categoryFilter === 'all' || state.categoryFilter === 'ceiling') {
+            cats.push({ data: s.ceiling, barColor: 'bg-blue-600', badgeBg: 'bg-blue-50 text-blue-700 border-blue-200' });
+          }
+          if (state.categoryFilter === 'all' || state.categoryFilter === 'tile') {
+            cats.push({ data: s.tile, barColor: 'bg-amber-600', badgeBg: 'bg-amber-50 text-amber-700 border-amber-200' });
+          }
+
+          cats.forEach(({ data: cat, barColor, badgeBg }) => {
+            const catExpanded = state.expandedCategories.has(cat.key);
+            const catDone = cat.items.every((t) => state.doneTasks.has(t.id));
+
+            html += `
+              <div class="flex bg-white hover:bg-slate-50/80 transition-colors">
+                <div class="sticky-col bg-white w-[300px] sm:w-[320px] shrink-0 pl-8 pr-3 py-1.5 border-r-2 border-slate-300 flex items-center justify-between gap-2">
+                  <button type="button" data-toggle-cat="${cat.key}" class="flex items-center gap-1.5 text-left min-w-0 flex-1">
+                    <span class="text-[10px] text-slate-400 w-3.5 shrink-0">${catExpanded ? '▾' : '▸'}</span>
+                    <span class="text-xs font-semibold ${catDone ? 'line-through text-slate-400' : 'text-slate-800'} truncate">
+                      ${cat.code} ${cat.name}
+                    </span>
+                  </button>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${badgeBg} shrink-0">5 วัน</span>
+                </div>
+                <div class="flex-1 relative h-8 slot-grid day-ticks">
+                  ${buildBarHtml({
+                    left: pctLeft(cat.startDay),
+                    width: pctWidth(cat.duration),
+                    colorClass: barColor,
+                    label: `${cat.code} (5ว.)`,
+                    isDone: catDone,
+                    tooltipData: {
+                      title: `${cat.code} ${cat.name}`,
+                      room: `${s.room.id}. ${s.room.name}`,
+                      duration: cat.duration,
+                      startDay: cat.startDay,
+                    },
+                    heightClass: 'h-5',
+                  })}
+                </div>
+              </div>
+            `;
+
+            if (!catExpanded) return;
+
+            cat.items.forEach((sub) => {
+              const isDone = state.doneTasks.has(sub.id);
+              html += `
+                <div class="flex bg-white hover:bg-slate-50 transition-colors">
+                  <div class="sticky-col bg-white w-[300px] sm:w-[320px] shrink-0 pl-14 pr-3 py-1.5 border-r-2 border-slate-300 flex items-center justify-between gap-2">
+                    <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        data-toggle-task="${sub.id}"
+                        ${isDone ? 'checked' : ''}
+                        class="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0 cursor-pointer"
+                      />
+                      <span class="text-[11px] sm:text-xs ${isDone ? 'line-through text-slate-400' : 'text-slate-600'} truncate">
+                        ${sub.code} ${sub.name}
+                      </span>
+                    </label>
+                    <span class="text-[10px] text-slate-400 shrink-0">${sub.duration} วัน</span>
+                  </div>
+                  <div class="flex-1 relative h-7 slot-grid day-ticks">
+                    ${buildBarHtml({
+                      left: pctLeft(sub.startDay),
+                      width: pctWidth(sub.duration),
+                      colorClass: sub.color,
+                      label: `${sub.duration}ว.`,
+                      isDone,
+                      toggleId: sub.id,
+                      tooltipData: {
+                        title: `${sub.code} ${sub.name}`,
+                        room: `${s.room.id}. ${s.room.name}`,
+                        duration: sub.duration,
+                        startDay: sub.startDay,
+                      },
+                      heightClass: 'h-4',
+                      textClass: 'text-[9px]',
+                    })}
+                  </div>
+                </div>
+              `;
+            });
+          });
+        });
+
+        bodyEl.innerHTML = html;
+
+        // Render summary table
+        summaryBodyEl.innerHTML = filtered.map((s) => {
+          const roomSubtasks = [...s.ceiling.items, ...s.tile.items];
+          const roomDone = roomSubtasks.filter((t) => state.doneTasks.has(t.id)).length;
+          const roomPct = Math.round((roomDone / roomSubtasks.length) * 100);
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 text-slate-500 font-medium">${s.room.id}</td>
+              <td class="px-4 py-2.5 font-semibold text-slate-900">${escapeHtml(s.room.name)}</td>
+              <td class="px-4 py-2.5 text-blue-700 whitespace-nowrap">
+                วันที่ ${s.ceiling.startDay + 1}–${s.ceiling.startDay + 5}
+              </td>
+              <td class="px-4 py-2.5 text-amber-700 whitespace-nowrap">
+                วันที่ ${s.tile.startDay + 1}–${s.tile.startDay + 5}
+              </td>
+              <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">
+                ${dayRangeToSlotShort(s.startDay, 10)}
+              </td>
+              <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-14 h-1.5 bg-slate-100 rounded-full overflow-hidden inline-block">
+                    <span class="block h-full bg-emerald-500 rounded-full" style="width:${roomPct}%;"></span>
+                  </span>
+                  <span class="text-xs font-medium text-slate-700 w-8 text-right">${roomPct}%</span>
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Populate room filter dropdown
+      function initRoomFilter() {
+        const select = document.getElementById('room-filter');
+        ROOMS.forEach((r) => {
+          const opt = document.createElement('option');
+          opt.value = String(r.id);
+          opt.textContent = `${r.id}. ${r.name}`;
+          select.appendChild(opt);
+        });
+      }
+
+      // Event Listeners
+      function bindEvents() {
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.mode = btn.dataset.mode;
+            renderApp();
+          });
+        });
+
+        document.getElementById('category-filter').addEventListener('change', (e) => {
+          state.categoryFilter = e.target.value;
+          renderApp();
+        });
+
+        document.getElementById('room-filter').addEventListener('change', (e) => {
+          state.roomFilter = e.target.value;
+          if (state.roomFilter !== 'all') {
+            const rid = Number(state.roomFilter);
+            state.expandedRooms.add(rid);
+            state.expandedCategories.add(`${rid}-ceiling`);
+            state.expandedCategories.add(`${rid}-tile`);
+          }
+          renderApp();
+        });
+
+        document.getElementById('btn-expand-all').addEventListener('click', () => {
+          ROOMS.forEach((r) => {
+            state.expandedRooms.add(r.id);
+            state.expandedCategories.add(`${r.id}-ceiling`);
+            state.expandedCategories.add(`${r.id}-tile`);
+          });
+          renderApp();
+        });
+
+        document.getElementById('btn-collapse-all').addEventListener('click', () => {
+          state.expandedRooms.clear();
+          state.expandedCategories.clear();
+          renderApp();
+        });
+
+        document.getElementById('btn-print').addEventListener('click', () => {
+          window.print();
+        });
+
+        document.getElementById('btn-reset-progress').addEventListener('click', () => {
+          state.doneTasks.clear();
+          saveDoneTasks();
+          renderApp();
+        });
+
+        // Delegate clicks inside gantt body
+        const ganttBody = document.getElementById('gantt-body');
+        ganttBody.addEventListener('click', (e) => {
+          const roomBtn = e.target.closest('[data-toggle-room]');
+          if (roomBtn) {
+            const rid = Number(roomBtn.dataset.toggleRoom);
+            if (state.expandedRooms.has(rid)) {
+              state.expandedRooms.delete(rid);
+            } else {
+              state.expandedRooms.add(rid);
+              state.expandedCategories.add(`${rid}-ceiling`);
+              state.expandedCategories.add(`${rid}-tile`);
+            }
+            renderApp();
+            return;
+          }
+
+          const catBtn = e.target.closest('[data-toggle-cat]');
+          if (catBtn) {
+            const key = catBtn.dataset.toggleCat;
+            if (state.expandedCategories.has(key)) {
+              state.expandedCategories.delete(key);
+            } else {
+              state.expandedCategories.add(key);
+            }
+            renderApp();
+            return;
+          }
+
+          const taskBar = e.target.closest('.gantt-bar[data-toggle-task]');
+          if (taskBar) {
+            const id = taskBar.dataset.toggleTask;
+            if (state.doneTasks.has(id)) state.doneTasks.delete(id);
+            else state.doneTasks.add(id);
+            saveDoneTasks();
+            renderApp();
+          }
+        });
+
+        ganttBody.addEventListener('change', (e) => {
+          const chk = e.target.closest('input[data-toggle-task]');
+          if (!chk) return;
+          const id = chk.dataset.toggleTask;
+          if (chk.checked) state.doneTasks.add(id);
+          else state.doneTasks.delete(id);
+          saveDoneTasks();
+          renderApp();
+        });
+
+        // Tooltip hover
+        const tooltip = document.getElementById('tooltip');
+        ganttBody.addEventListener('mousemove', (e) => {
+          const bar = e.target.closest('.gantt-bar');
+          if (!bar) {
+            tooltip.classList.add('hidden');
+            return;
+          }
+          const title = bar.dataset.title;
+          const room = bar.dataset.room;
+          const duration = Number(bar.dataset.duration);
+          const startDay = Number(bar.dataset.start);
+          const endDay = startDay + duration - 1;
+
+          document.getElementById('tooltip-title').textContent = title;
+          document.getElementById('tooltip-room').textContent = room;
+          document.getElementById('tooltip-duration').textContent = `${duration} วัน`;
+          document.getElementById('tooltip-days').textContent = `วันที่ ${startDay + 1} – ${endDay + 1}`;
+          document.getElementById('tooltip-slot').textContent = dayRangeToSlotShort(startDay, duration);
+
+          tooltip.classList.remove('hidden');
+          const x = Math.min(window.innerWidth - tooltip.offsetWidth - 16, e.clientX + 14);
+          const y = Math.min(window.innerHeight - tooltip.offsetHeight - 16, e.clientY + 14);
+          tooltip.style.left = `${Math.max(8, x)}px`;
+          tooltip.style.top = `${Math.max(8, y)}px`;
+        });
+
+        ganttBody.addEventListener('mouseleave', () => {
+          tooltip.classList.add('hidden');
+        });
+      }
+
+      renderHeaders();
+      initRoomFilter();
+      bindEvents();
+      renderApp();
+    })();
+  </script>
+</body>
+</html>
